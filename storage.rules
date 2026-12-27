@@ -1,0 +1,55 @@
+rules_version = '2';
+
+// Reference Firebase Storage security rules for Trinity High School–Nyakisi.
+// Paste into Firebase Console -> Storage -> Rules if uploads report permission denied.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isVerified() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner() {
+      return isVerified() && request.auth.token.email == 'alltousefree@gmail.com';
+    }
+
+    function isAllowedUploadType() {
+      return request.resource.contentType.matches('image/(jpeg|jpg|png|webp|gif)')
+        || request.resource.contentType.matches('video/(mp4|webm|ogg|quicktime|x-m4v)')
+        || request.resource.contentType in [
+          'application/pdf',
+          'application/msword',
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          'application/vnd.ms-excel',
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          'application/vnd.ms-powerpoint',
+          'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          'text/plain',
+          'text/csv',
+          'application/rtf',
+          'text/rtf'
+        ];
+    }
+
+    match /uploads/{section}/{fileName} {
+      allow read: if true;
+      allow write: if isVerified()
+        && request.resource.size > 0
+        && request.resource.size <= 500 * 1024 * 1024
+        && isAllowedUploadType();
+      allow delete: if isOwner() || (isVerified() && resource.metadata.uploadedBy == request.auth.uid);
+    }
+
+    match /alumni_photos/{fileName} {
+      allow read: if true;
+      allow create: if request.resource.size > 0
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|jpg|png|webp|gif)');
+      allow update: if false;
+      allow delete: if isOwner();
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

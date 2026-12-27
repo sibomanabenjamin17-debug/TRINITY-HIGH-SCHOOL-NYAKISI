@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# Replace YOUR_DOMAIN with your deployed custom domain before submitting to Google Search Console
+Sitemap: https://YOUR_DOMAIN/sitemap.xml
